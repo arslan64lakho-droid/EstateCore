@@ -5,7 +5,6 @@ import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import {
   extractToken,
@@ -59,7 +58,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 // Trust reverse proxy headers inside cloud / iframe environments
 app.set('trust proxy', 1);
 
-// Security headers via Helmet (compatible with AI Studio preview iframe)
+// Security headers via Helmet (compatible with AI Studio preview iframe & Google Maps 3D)
 app.use(
   helmet({
     contentSecurityPolicy: isProduction
@@ -75,16 +74,35 @@ app.use(
               'https://*.googleapis.com',
               'https://*.gstatic.com',
               'https://*.ggpht.com',
+              'https://*.googleusercontent.com',
             ],
-            scriptSrc: ["'self'", 'https://maps.googleapis.com', 'https://maps.gstatic.com'],
+            scriptSrc: [
+              "'self'",
+              "'unsafe-inline'",
+              'https://maps.googleapis.com',
+              'https://maps.gstatic.com',
+              'https://*.googleapis.com',
+              'https://*.gstatic.com',
+            ],
             styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-            fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-            connectSrc: ["'self'", 'https://maps.googleapis.com', 'https://maps.gstatic.com'],
+            fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+            connectSrc: [
+              "'self'",
+              'https://maps.googleapis.com',
+              'https://maps.gstatic.com',
+              'https://*.googleapis.com',
+              'https://*.gstatic.com',
+              'https://*.google.com',
+            ],
+            workerSrc: ["'self'", 'blob:'],
+            frameSrc: ["'self'", 'https://*.google.com'],
             frameAncestors: ["'self'", 'https://*.google.com', 'https://*.run.app'],
           },
         }
       : false,
     crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false,
+    crossOriginResourcePolicy: false,
     frameguard: false,
   })
 );
@@ -142,6 +160,41 @@ app.get('/api/health', (_req, res) => {
     totalCatalogProperties: db.properties.length + TOTAL_CATALOG_PROPERTIES,
     timestamp: new Date().toISOString(),
   });
+});
+
+// --- SEO: ROBOTS & DYNAMIC SITEMAP ---
+function resolveBaseUrl(req: Request): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, '');
+  }
+  const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+  const host = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() || req.get('host') || 'localhost:3000';
+  return `${proto}://${host}`.replace(/\/+$/, '');
+}
+
+app.get('/robots.txt', (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  const xmlEscape = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    `${baseUrl}/`,
+    `${baseUrl}/#/properties`,
+    `${baseUrl}/#/agencies`,
+    `${baseUrl}/#/map`,
+    `${baseUrl}/#/contact`,
+  ];
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${xmlEscape(u)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}
+</urlset>`;
+  res.type('application/xml').send(body);
 });
 
 // Helper: optionally read signed-in user claims without rejecting public visitors
@@ -1409,6 +1462,7 @@ app.post(
 // --- VITE DEV MIDDLEWARE / PRODUCTION STATIC ASSETS ---
 async function startServer() {
   if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
