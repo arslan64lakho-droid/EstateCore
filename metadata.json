@@ -1,0 +1,6 @@
+{
+  "name": "EstateOS",
+  "description": "Multi-tenant Pakistan real estate and property operations platform with append-only rent ledgers, geospatial exploration, RBAC security, and an approval-gated AI copilot.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
