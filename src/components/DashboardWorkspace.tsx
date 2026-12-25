@@ -464,10 +464,32 @@ export function DashboardWorkspace({
         </nav>
 
         <div className="border-t border-blue-100 p-3 space-y-1.5 dark:border-slate-800">
+          {['SUPER_ADMIN', 'AGENCY_OWNER', 'PROPERTY_MANAGER'].includes(user.role) && (
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = '#/buyers';
+              }}
+              className="w-full rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 transition-colors cursor-pointer"
+            >
+              Buyer Ownership Vault
+            </button>
+          )}
+          {user.role === 'SUPER_ADMIN' && (
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = '#/admin/studio';
+              }}
+              className="w-full rounded-lg bg-[#0f2b5b] px-3 py-2 text-xs font-semibold text-white hover:bg-blue-900 transition-colors cursor-pointer"
+            >
+              Super Admin Studio
+            </button>
+          )}
           <button
             type="button"
             onClick={onBackToPortal}
-            className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 transition-colors dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 transition-colors dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
           >
             Public Listing Portal
           </button>

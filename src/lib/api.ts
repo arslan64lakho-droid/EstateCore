@@ -1,6 +1,7 @@
 // Session token is held strictly in JS memory (never written to localStorage/sessionStorage)
 let inMemoryToken: string | null = null;
 let inspectAgencyId: string | null = null;
+let onUnauthorizedHandler: (() => void) | null = null;
 
 export function setAuthToken(token: string | null): void {
   inMemoryToken = token;
@@ -14,11 +15,16 @@ export function setInspectAgencyId(agencyId: string | null): void {
   inspectAgencyId = agencyId;
 }
 
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorizedHandler = handler;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
   const headers = new Headers(options.headers || {});
+  headers.set('X-Requested-With', 'EstateOS');
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
   }
@@ -35,6 +41,15 @@ export async function apiRequest<T>(
     credentials: 'same-origin',
   });
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !path.startsWith('/api/auth/login') &&
+      !path.startsWith('/api/auth/register') &&
+      !path.startsWith('/api/auth/google') &&
+      !path.startsWith('/api/auth/me')
+    ) {
+      onUnauthorizedHandler?.();
+    }
     let message = `Request failed (${response.status})`;
     try {
       const errBody = (await response.json()) as { error?: string };

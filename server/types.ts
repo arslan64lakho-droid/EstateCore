@@ -286,3 +286,120 @@ export interface CopilotProposal {
   status: 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'INFORMATIONAL';
   createdAt: string;
 }
+
+export type SourcePlatform =
+  | 'WEB'
+  | 'TIKTOK'
+  | 'YOUTUBE'
+  | 'FACEBOOK'
+  | 'INSTAGRAM'
+  | 'GOOGLE'
+  | 'DIRECT'
+  | 'CAMPAIGN'
+  | 'REFERRAL';
+
+export type PaymentStatus =
+  | 'PENDING'
+  | 'DEPOSIT_PAID'
+  | 'PARTIAL'
+  | 'PAID'
+  | 'REFUNDED'
+  | 'CANCELLED';
+
+export type OwnershipStatus =
+  | 'INITIATED'
+  | 'UNDER_VERIFICATION'
+  | 'RESERVED'
+  | 'OWNED'
+  | 'TRANSFERRED'
+  | 'CANCELLED';
+
+export type TransactionDealType = 'PURCHASE' | 'RESERVATION';
+
+export interface TransactionDocument {
+  id: string;
+  label: string;
+  fileName: string;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface TransactionStatusEvent {
+  timestamp: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  note: string;
+}
+
+export interface BuyerRecord {
+  id: string;
+  userId: string | null;
+  primaryAgencyId: string | null;
+  primaryAgencyName: string;
+  fullName: string;
+  email: string;
+  phoneMasked: string;
+  cnicMasked: string;
+  province: string;
+  city: string;
+  kycStatus: 'PENDING' | 'VERIFIED' | 'FLAGGED' | 'REJECTED';
+  totalSpentPkr: number;
+  sourcePlatform: SourcePlatform;
+  verifiedById: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PropertyTransactionRecord {
+  id: string;
+  buyerId: string;
+  buyerName: string;
+  buyerEmail: string;
+  propertyId: string;
+  propertyTitle: string;
+  agencyId: string;
+  agencyName: string;
+  agentUserId: string | null;
+  agentName: string;
+  dealType: TransactionDealType;
+  pricePkr: number;
+  currency: string;
+  paymentStatus: PaymentStatus;
+  ownershipStatus: OwnershipStatus;
+  referenceNo: string;
+  documents: TransactionDocument[];
+  // Acquisition attribution & location intelligence
+  sourcePlatform: SourcePlatform;
+  campaignTag: string;
+  originRegion: string;
+  ipMasked: string;
+  countryCode: string;
+  mapsPlaceId: string;
+  lat: number;
+  lng: number;
+  formattedAddress: string;
+  // Immutable lineage & verification
+  statusHistory: TransactionStatusEvent[];
+  verifiedById: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActiveSessionRecord {
+  jti: string;
+  userId: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  agencyId: string | null;
+  userAgent: string;
+  ipMasked: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}

@@ -3,43 +3,105 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EstateOS — Pakistan Real Estate &amp; Property Portal</title>
+    <title>EstateOS — Pakistan Real Estate &amp; Ownership Portal</title>
     <meta
       name="description"
-      content="Explore 5,000+ Pakistan properties, 10,250+ verified agencies, 3D satellite maps, direct WhatsApp/call contacts, and saved listings on EstateOS."
+      content="Explore verified Pakistan properties, agency portals, QR-verified PDF ownership receipts, and bilingual English/Urdu tools securely on EstateOS."
     />
-    <meta property="og:title" content="EstateOS — Pakistan Real Estate &amp; Property Portal" />
+    <meta name="author" content="Muhammad Rizwan" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://estate-core.vercel.app/" />
+    <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
+
+    <!-- Search Engine Ownership Verification (replace placeholders after adding your site) -->
+    <!-- Google Search Console: <meta name="google-site-verification" content="YOUR_GOOGLE_TOKEN" /> -->
+    <!-- Bing Webmaster Tools: <meta name="msvalidate.01" content="YOUR_BING_TOKEN" /> -->
+
+    <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Slack, Discord) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://estate-core.vercel.app/" />
+    <meta property="og:title" content="EstateOS — Pakistan Real Estate &amp; Ownership Portal" />
     <meta
       property="og:description"
-      content="Explore 5,000+ Pakistan properties, 10,250+ verified agencies, 3D satellite maps, direct WhatsApp/call contacts, and saved listings on EstateOS."
+      content="Explore verified Pakistan properties, agency portals, QR-verified PDF ownership receipts, and bilingual English/Urdu tools securely on EstateOS."
     />
     <meta property="og:site_name" content="EstateOS" />
-    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_PK" />
+    <meta property="og:locale:alternate" content="ur_PK" />
+    <meta property="og:image" content="https://estate-core.vercel.app/og-estateos.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Modern glass and limestone luxury residences representing EstateOS Pakistan" />
+
+    <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="EstateOS — Pakistan Real Estate &amp; Property Portal" />
+    <meta name="twitter:title" content="EstateOS — Pakistan Real Estate &amp; Ownership Portal" />
     <meta
       name="twitter:description"
-      content="Explore 5,000+ Pakistan properties, 10,250+ verified agencies, 3D satellite maps, and direct agency contact tools on EstateOS."
+      content="Explore verified Pakistan properties, agency portals, QR-verified PDF ownership receipts, and bilingual English/Urdu tools securely on EstateOS."
     />
+    <meta name="twitter:image" content="https://estate-core.vercel.app/og-estateos.jpg" />
+    <meta name="twitter:image:alt" content="Modern glass and limestone luxury residences representing EstateOS Pakistan" />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "EstateOS",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "All",
-        "description": "Pakistan multi-tenant real estate marketplace and property operations platform with 3D satellite maps, verified agency directory, and direct contact tools.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "PKR"
-        }
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "EstateOS",
+            "url": "https://estate-core.vercel.app/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "All",
+            "inLanguage": ["en", "ur"],
+            "description": "Pakistan multi-tenant real estate marketplace, Buyer Ownership Vault, Agency Portal, and QR-verified property receipt platform.",
+            "image": "https://estate-core.vercel.app/og-estateos.jpg",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "PKR"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "Muhammad Rizwan",
+              "url": "https://estate-core.vercel.app/founder",
+              "sameAs": ["https://github.com/arslan64lakho-droid"],
+              "homeLocation": {
+                "@type": "Place",
+                "name": "Nawabshah, Sindh, Pakistan"
+              }
+            }
+          },
+          {
+            "@type": "Organization",
+            "name": "EstateOS",
+            "url": "https://estate-core.vercel.app/",
+            "logo": "https://estate-core.vercel.app/pwa-512x512.png",
+            "founder": {
+              "@type": "Person",
+              "name": "Muhammad Rizwan"
+            }
+          }
+        ]
       }
     </script>
+
+    <!-- PWA & Mobile App Icons -->
+    <meta name="theme-color" content="#0f2b5b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EstateOS" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Public+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Public+Sans:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>

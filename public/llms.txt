@@ -1,0 +1,36 @@
+# EstateOS
+
+> EstateOS (EstateCore) is Pakistan's multi-tenant real estate marketplace, Buyer Ownership Vault, Agency Operations Portal, and QR-verified property receipt platform built with strict authentication-first security.
+
+## Overview
+EstateOS connects property buyers, approved real estate agencies, property managers, landlords, tenants, and a Super Admin Control Studio under one isolated multi-role platform.
+
+- **Website**: https://estate-core.vercel.app
+- **Founder & Lead Developer**: Muhammad Rizwan (Nawabshah, Sindh, Pakistan · IT Student at QUEST)
+- **GitHub**: https://github.com/arslan64lakho-droid
+- **Languages**: English (`en`, LTR) and Urdu (`ur`, RTL)
+- **Platform Type**: Installable Progressive Web App (PWA)
+
+## Key Public Pages
+- [EstateOS Sign In & Portal](https://estate-core.vercel.app/): Authentication-first gateway with Google Sign-In, Email/Password login, and account registration.
+- [Founder & Lead Developer](https://estate-core.vercel.app/founder): Full story, vision, mission, architecture responsibilities, and tech stack of Muhammad Rizwan.
+- [QR Ownership Verification](https://estate-core.vercel.app/verify/): Public, non-PII verification registry confirming property status (`SOLD`, `CONFIRMED`, `RESERVED`, etc.) without exposing private email, phone, or CNIC records.
+
+## Core Capabilities (Authenticated Workspace)
+- **Buyer / Customer Ownership Vault**: Immutable purchase ledger, attribution metadata, PDF receipt generator, and embedded QR verification certificates.
+- **Agency Onboarding & Portal**: Direct agency join applications, Super Admin approval chat, agency property portfolio management, and customer booking messaging.
+- **Super Admin Control Studio**: Isolated platform governance for agencies, properties with interactive Google Maps pin picker, customer signups, and permanent `SOLD` deal locking.
+- **Real-Time In-App Notifications**: Live Firestore alerts for bookings, agency join requests, approvals/rejections, and `SOLD` status locks.
+- **Bilingual EN / Urdu RTL Interface**: Instant layout direction switch (`ltr`/`rtl`) persisted in browser storage.
+- **Installable PWA**: Service worker caching, offline indicator, and home-screen install support for Android, desktop, and iOS Safari.
+
+## Security Model
+- Authentication-first architecture: dashboards, listings, and customer records require a valid verified session.
+- Role-based access control (RBAC) enforced on server routes and Firebase Firestore Security Rules.
+- Strict non-PII design on public QR verification certificates (`verifications/{refId}`).
+- Zero private API keys in frontend source code; security headers and rate limiting enforced on API endpoints.
+
+## Crawling & Discovery
+- Sitemap: https://estate-core.vercel.app/sitemap.xml
+- Robots: https://estate-core.vercel.app/robots.txt
+- Security Policy: https://estate-core.vercel.app/.well-known/security.txt

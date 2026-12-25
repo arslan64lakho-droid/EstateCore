@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { NextFunction, Request, Response } from 'express';
-import { UserRole } from './types';
+import { ActiveSessionRecord, UserRole } from './types';
 
 // Keep signing secret exclusively in server memory / process.env (never hardcoded literal secrets)
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
@@ -33,6 +33,37 @@ declare global {
 }
 
 const revokedTokenIds = new Set<string>();
+const activeSessions = new Map<string, ActiveSessionRecord>();
+
+type UserStatusResolver = (userId: string) => {
+  isActive: boolean;
+  role: UserRole;
+  agencyId: string | null;
+  fullName: string;
+} | null;
+
+let userStatusResolver: UserStatusResolver | null = null;
+
+export function setUserStatusResolver(resolver: UserStatusResolver): void {
+  userStatusResolver = resolver;
+}
+
+export function maskIp(rawIp: string | undefined | null): string {
+  if (!rawIp) return '0.0.0.x';
+  const cleaned = rawIp.split(',')[0].trim().replace(/^::ffff:/i, '');
+  if (cleaned === '::1' || cleaned === '127.0.0.1') return '127.0.0.x';
+  if (cleaned.includes('.')) {
+    const parts = cleaned.split('.');
+    if (parts.length === 4) {
+      return `${parts[0]}.${parts[1]}.${parts[2]}.x`;
+    }
+  }
+  if (cleaned.includes(':')) {
+    const parts = cleaned.split(':');
+    return `${parts.slice(0, 3).join(':')}:xxxx`;
+  }
+  return 'masked';
+}
 
 function base64UrlEncode(input: Buffer | string): string {
   return Buffer.from(input)
@@ -58,7 +89,8 @@ export function verifyPassword(plain: string, hash: string): boolean {
 
 export function signSessionToken(
   payload: Omit<SessionClaims, 'iat' | 'exp' | 'jti'>,
-  ttlSeconds: number = TOKEN_TTL_SECONDS
+  ttlSeconds: number = TOKEN_TTL_SECONDS,
+  meta?: { userAgent?: string; ip?: string }
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const claims: SessionClaims = {
@@ -73,7 +105,38 @@ export function signSessionToken(
     .createHmac('sha256', getJwtSecret())
     .update(`${header}.${body}`)
     .digest();
+
+  registerSession(claims, meta);
+
   return `${header}.${body}.${base64UrlEncode(signature)}`;
+}
+
+export function registerSession(
+  claims: SessionClaims,
+  meta?: { userAgent?: string; ip?: string }
+): ActiveSessionRecord {
+  const record: ActiveSessionRecord = {
+    jti: claims.jti,
+    userId: claims.sub,
+    email: claims.email,
+    fullName: claims.fullName,
+    role: claims.role,
+    agencyId: claims.agencyId,
+    userAgent: (meta?.userAgent || 'EstateOS Client').slice(0, 140),
+    ipMasked: maskIp(meta?.ip),
+    createdAt: new Date(claims.iat * 1000).toISOString(),
+    expiresAt: new Date(claims.exp * 1000).toISOString(),
+    revokedAt: null,
+  };
+  activeSessions.set(claims.jti, record);
+  return record;
+}
+
+export function listActiveSessions(): ActiveSessionRecord[] {
+  const nowMs = Date.now();
+  return Array.from(activeSessions.values())
+    .filter((s) => new Date(s.expiresAt).getTime() > nowMs)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 export function verifySessionToken(token: string): SessionClaims | null {
@@ -90,14 +153,43 @@ export function verifySessionToken(token: string): SessionClaims | null {
     const decoded = JSON.parse(base64UrlDecode(bodyB64)) as SessionClaims;
     if (!decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) return null;
     if (revokedTokenIds.has(decoded.jti)) return null;
+    const tracked = activeSessions.get(decoded.jti);
+    if (tracked?.revokedAt) return null;
     return decoded;
   } catch {
     return null;
   }
 }
 
-export function revokeToken(jti: string): void {
+export function revokeToken(jti: string): boolean {
   revokedTokenIds.add(jti);
+  const tracked = activeSessions.get(jti);
+  if (tracked) {
+    tracked.revokedAt = new Date().toISOString();
+    return true;
+  }
+  return false;
+}
+
+export function revokeSessionByJti(jti: string): ActiveSessionRecord | null {
+  revokedTokenIds.add(jti);
+  const tracked = activeSessions.get(jti);
+  if (!tracked) return null;
+  tracked.revokedAt = new Date().toISOString();
+  return tracked;
+}
+
+export function revokeAllUserSessions(userId: string): number {
+  let count = 0;
+  const nowIso = new Date().toISOString();
+  for (const session of activeSessions.values()) {
+    if (session.userId === userId && !session.revokedAt) {
+      session.revokedAt = nowIso;
+      revokedTokenIds.add(session.jti);
+      count++;
+    }
+  }
+  return count;
 }
 
 export function extractToken(req: Request): { token: string; source: 'bearer' | 'cookie' } | null {
@@ -121,8 +213,20 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   }
   const claims = verifySessionToken(found.token);
   if (!claims) {
-    res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
+    res.status(401).json({ error: 'Session expired or revoked. Please sign in again.' });
     return;
+  }
+  // Enforce live user status, role, and agency scope against store
+  if (userStatusResolver) {
+    const current = userStatusResolver(claims.sub);
+    if (!current || !current.isActive) {
+      revokeToken(claims.jti);
+      res.status(401).json({ error: 'Account is inactive or unavailable. Please sign in again.' });
+      return;
+    }
+    claims.role = current.role;
+    claims.agencyId = current.agencyId;
+    claims.fullName = current.fullName;
   }
   // CSRF safeguard strictly when cookie-authenticated mutations are used
   if (found.source === 'cookie' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {

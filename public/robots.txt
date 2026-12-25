@@ -1,2 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /founder
+Allow: /verify/
+Allow: /llms.txt
+Disallow: /api/
+
+Sitemap: https://estate-core.vercel.app/sitemap.xml

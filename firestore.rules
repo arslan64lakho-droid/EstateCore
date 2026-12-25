@@ -1,0 +1,577 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'brahu008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'authProvider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'countryCode', 'countryIso',
+          'city', 'role', 'agencyId', 'agencyName', 'authProvider', 'photoUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && isOptString(data, 'phone', 32)
+        && isOptString(data, 'countryCode', 10)
+        && isOptString(data, 'countryIso', 4)
+        && isOptString(data, 'city', 80)
+        && data.role in ['CUSTOMER', 'AGENCY_OWNER', 'SUPER_ADMIN']
+        && isOptString(data, 'agencyId', 128)
+        && isOptString(data, 'agencyName', 160)
+        && data.authProvider in ['google', 'password']
+        && isOptString(data, 'photoUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgency(data) {
+      return data.keys().hasAll(['id', 'brandName', 'licenseNo', 'ownerUserId', 'ownerEmail', 'city', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'brandName', 'legalName', 'licenseNo', 'ownerUserId', 'ownerName',
+          'ownerEmail', 'phone', 'countryCode', 'city', 'province', 'address',
+          'description', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 140
+        && isOptString(data, 'legalName', 180)
+        && data.licenseNo is string && data.licenseNo.size() >= 2 && data.licenseNo.size() <= 60
+        && data.ownerUserId is string && data.ownerUserId.size() >= 1 && data.ownerUserId.size() <= 128
+        && isOptString(data, 'ownerName', 120)
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 180
+        && isOptString(data, 'phone', 32)
+        && isOptString(data, 'countryCode', 10)
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && isOptString(data, 'province', 80)
+        && isOptString(data, 'address', 240)
+        && isOptString(data, 'description', 1000)
+        && data.status in ['ACTIVE', 'PENDING', 'SUSPENDED']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgencyApplication(data) {
+      return data.keys().hasAll([
+          'id', 'applicantUserId', 'applicantName', 'applicantEmail',
+          'brandName', 'licenseNo', 'phone', 'city', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'applicantUserId', 'applicantName', 'applicantEmail',
+          'brandName', 'licenseNo', 'phone', 'countryCode', 'countryIso',
+          'city', 'province', 'message', 'status', 'agencyId', 'reviewedBy',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.applicantUserId is string && data.applicantUserId.size() >= 1 && data.applicantUserId.size() <= 128
+        && data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120
+        && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 180
+        && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 140
+        && data.licenseNo is string && data.licenseNo.size() >= 2 && data.licenseNo.size() <= 60
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 32
+        && isOptString(data, 'countryCode', 10)
+        && isOptString(data, 'countryIso', 4)
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && isOptString(data, 'province', 80)
+        && isOptString(data, 'message', 1000)
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && isOptString(data, 'agencyId', 128)
+        && isOptString(data, 'reviewedBy', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgencyMessage(data) {
+      return data.keys().hasAll([
+          'applicationId', 'applicantUserId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'applicationId', 'applicantUserId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && isValidId(data.applicationId)
+        && data.applicantUserId is string && data.applicantUserId.size() >= 1 && data.applicantUserId.size() <= 128
+        && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderRole in ['CUSTOMER', 'AGENCY_OWNER', 'SUPER_ADMIN']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'propertyId', 'propertyTitle', 'pricePkr', 'dealType',
+          'agencyId', 'agencyName', 'buyerId', 'buyerName', 'buyerEmail',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'propertyId', 'propertyTitle', 'pricePkr', 'dealType',
+          'agencyId', 'agencyName', 'agencyOwnerId', 'buyerId', 'buyerName',
+          'buyerEmail', 'buyerPhone', 'buyerCountryCode', 'city',
+          'sourcePlatform', 'status', 'notes', 'soldByName', 'createdAt', 'updatedAt'
+        ])
+        && data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 128
+        && data.propertyTitle is string && data.propertyTitle.size() >= 2 && data.propertyTitle.size() <= 180
+        && data.pricePkr is number && data.pricePkr >= 0
+        && data.dealType in ['RESERVATION', 'PURCHASE', 'INQUIRY']
+        && data.agencyId is string && data.agencyId.size() >= 1 && data.agencyId.size() <= 128
+        && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 140
+        && isOptString(data, 'agencyOwnerId', 128)
+        && data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 120
+        && data.buyerEmail is string && data.buyerEmail.size() >= 3 && data.buyerEmail.size() <= 180
+        && isOptString(data, 'buyerPhone', 32)
+        && isOptString(data, 'buyerCountryCode', 10)
+        && isOptString(data, 'city', 80)
+        && isOptString(data, 'sourcePlatform', 40)
+        && data.status in ['REQUESTED', 'NEGOTIATING', 'CONFIRMED', 'SOLD', 'CANCELLED']
+        && isOptString(data, 'notes', 1000)
+        && isOptString(data, 'soldByName', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingMessage(data) {
+      return data.keys().hasAll([
+          'bookingId', 'buyerId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingId', 'buyerId', 'agencyOwnerId', 'agencyId',
+          'senderId', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && isValidId(data.bookingId)
+        && data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128
+        && isOptString(data, 'agencyOwnerId', 128)
+        && isOptString(data, 'agencyId', 128)
+        && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderRole in ['CUSTOMER', 'AGENCY_OWNER', 'SUPER_ADMIN']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidManagedProperty(data) {
+      return data.keys().hasAll([
+          'title', 'city', 'pricePkr', 'agencyId', 'ownerUserId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'city', 'areaLabel', 'category', 'pricePkr',
+          'agencyId', 'agencyName', 'ownerUserId', 'description',
+          'status', 'soldToBuyerName', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && isOptString(data, 'areaLabel', 60)
+        && isOptString(data, 'category', 40)
+        && data.pricePkr is number && data.pricePkr >= 0
+        && data.agencyId is string && data.agencyId.size() >= 1 && data.agencyId.size() <= 128
+        && isOptString(data, 'agencyName', 140)
+        && data.ownerUserId is string && data.ownerUserId.size() >= 1 && data.ownerUserId.size() <= 128
+        && isOptString(data, 'description', 1500)
+        && data.status in ['LISTED', 'RESERVED', 'SOLD', 'ARCHIVED']
+        && isOptString(data, 'soldToBuyerName', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- 1. Admin markers (read-only via client SDK) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- 2. User Profiles (PII isolated to owner & Super Admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && request.auth.uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperAdmin() && incoming().role == 'SUPER_ADMIN') ||
+          incoming().role == 'CUSTOMER'
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'phone', 'countryCode', 'countryIso', 'city', 'photoUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- 3. Approved Agencies ---
+    match /agencies/{agencyId} {
+      allow get: if isSignedIn() && isValidId(agencyId);
+      allow list: if isSignedIn() && (isSuperAdmin() || existing().status == 'ACTIVE' || existing().ownerUserId == request.auth.uid);
+      allow create: if isSuperAdmin()
+        && isValidId(agencyId)
+        && isValidAgency(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(agencyId)
+        && isValidAgency(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUserId == existing().ownerUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().ownerUserId == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'brandName', 'legalName', 'phone', 'countryCode', 'city', 'province', 'address', 'description', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // --- 4. Agency Join Applications ---
+    match /agency_applications/{appId} {
+      allow get: if isSignedIn() && isValidId(appId) && (isSuperAdmin() || existing().applicantUserId == request.auth.uid);
+      allow list: if isSignedIn() && (isSuperAdmin() || existing().applicantUserId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(appId)
+        && isValidAgencyApplication(incoming())
+        && incoming().applicantUserId == request.auth.uid
+        && incoming().status == 'PENDING'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(appId)
+        && isValidAgencyApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().applicantUserId == existing().applicantUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().applicantUserId == request.auth.uid &&
+            existing().status == 'PENDING' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'countryCode', 'countryIso', 'city', 'province', 'message', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- 5. Agency <-> Super Admin Direct Messages ---
+    match /agency_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && (isSuperAdmin() || existing().applicantUserId == request.auth.uid);
+      allow list: if isSignedIn() && (isSuperAdmin() || existing().applicantUserId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidAgencyMessage(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/agency_applications/$(incoming().applicationId))
+        && (isSuperAdmin() || incoming().applicantUserId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // --- 6. Property Bookings / Orders (Buyer <-> Agency <-> Super Admin) ---
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (
+        isSuperAdmin() ||
+        existing().buyerId == request.auth.uid ||
+        existing().agencyOwnerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isSuperAdmin() ||
+        existing().buyerId == request.auth.uid ||
+        existing().agencyOwnerId == request.auth.uid
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().buyerId == request.auth.uid
+        && incoming().status == 'REQUESTED'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().buyerId == existing().buyerId
+        && incoming().propertyId == existing().propertyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().status != 'SOLD' &&
+            existing().agencyOwnerId == request.auth.uid &&
+            incoming().status != 'SOLD' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          ) ||
+          (
+            existing().status != 'SOLD' &&
+            existing().buyerId == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- 7. Booking Chat Messages (Buyer <-> Agency <-> Super Admin) ---
+    match /booking_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && (
+        isSuperAdmin() ||
+        existing().buyerId == request.auth.uid ||
+        existing().agencyOwnerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isSuperAdmin() ||
+        existing().buyerId == request.auth.uid ||
+        existing().agencyOwnerId == request.auth.uid
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidBookingMessage(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+        && (
+          isSuperAdmin() ||
+          incoming().buyerId == request.auth.uid ||
+          incoming().agencyOwnerId == request.auth.uid
+        );
+      allow update, delete: if false;
+    }
+
+    // --- 8. Managed Properties (Agency & Super Admin with SOLD status) ---
+    match /managed_properties/{propertyId} {
+      allow get: if isSignedIn() && isValidId(propertyId);
+      allow list: if isSignedIn() && (
+        isSuperAdmin() ||
+        existing().ownerUserId == request.auth.uid ||
+        existing().status in ['LISTED', 'RESERVED', 'SOLD']
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidManagedProperty(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isSuperAdmin() || incoming().ownerUserId == request.auth.uid);
+      allow update: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidManagedProperty(incoming())
+        && incoming().ownerUserId == existing().ownerUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().status != 'SOLD' &&
+            existing().ownerUserId == request.auth.uid &&
+            incoming().status != 'SOLD' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'city', 'areaLabel', 'category', 'pricePkr', 'description', 'status', 'soldToBuyerName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    function isValidFounderProfile(data) {
+      return data.keys().hasAll(['name', 'role', 'tagline', 'story', 'location', 'photoUrl', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'role', 'tagline', 'badges', 'story', 'location', 'university',
+          'visionTitle', 'visionText', 'missionTitle', 'missionText', 'quote',
+          'githubUrl', 'contactEmail', 'techStack', 'photoUrl', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 180
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 500
+        && data.story is string && data.story.size() >= 2 && data.story.size() <= 4000
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 140
+        && isOptString(data, 'university', 220)
+        && isOptString(data, 'visionTitle', 160)
+        && isOptString(data, 'visionText', 1000)
+        && isOptString(data, 'missionTitle', 160)
+        && isOptString(data, 'missionText', 1000)
+        && isOptString(data, 'quote', 800)
+        && isOptString(data, 'githubUrl', 300)
+        && isOptString(data, 'contactEmail', 180)
+        && (!( 'badges' in data ) || (data.badges is list && data.badges.size() <= 10))
+        && (!( 'techStack' in data ) || (data.techStack is list && data.techStack.size() <= 30))
+        && data.photoUrl is string && data.photoUrl.size() >= 1 && data.photoUrl.size() <= 450000
+        && data.photoUrl.matches('^(/assets/|https://|data:image/(jpeg|jpg|png|webp);base64,).*')
+        && data.updatedAt is timestamp;
+    }
+
+    // --- 9. Public Founder Profile (readable by everyone, editable ONLY by Super Admin) ---
+    match /site_settings/{settingId} {
+      allow get: if settingId == 'founder';
+      allow list, delete: if false;
+      allow create, update: if isSuperAdmin()
+        && settingId == 'founder'
+        && isValidFounderProfile(incoming())
+        && incoming().updatedAt == request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['title', 'body', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly([
+          'recipientUserId', 'recipientRole', 'title', 'body', 'type',
+          'linkHash', 'read', 'readAt', 'createdAt'
+        ])
+        && isOptString(data, 'recipientUserId', 128)
+        && isOptString(data, 'recipientRole', 32)
+        && (('recipientUserId' in data && data.recipientUserId.size() >= 1) || ('recipientRole' in data && data.recipientRole == 'SUPER_ADMIN'))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
+        && data.type in ['BOOKING', 'AGENCY_REQUEST', 'AGENCY_APPROVED', 'AGENCY_REJECTED', 'SOLD', 'SYSTEM']
+        && isOptString(data, 'linkHash', 180)
+        && data.read is bool
+        && (!('readAt' in data) || data.readAt is timestamp)
+        && data.createdAt is timestamp;
+    }
+
+    // --- 10. Real-Time Notifications (strictly isolated to recipient or Super Admin) ---
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && (
+        ('recipientUserId' in existing() && existing().recipientUserId == request.auth.uid) ||
+        (isSuperAdmin() && 'recipientRole' in existing() && existing().recipientRole == 'SUPER_ADMIN')
+      );
+      allow list: if isSignedIn() && (
+        ('recipientUserId' in existing() && existing().recipientUserId == request.auth.uid) ||
+        (isSuperAdmin() && 'recipientRole' in existing() && existing().recipientRole == 'SUPER_ADMIN')
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().read == false
+        && !('readAt' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(notifId)
+        && (
+          ('recipientUserId' in existing() && existing().recipientUserId == request.auth.uid) ||
+          (isSuperAdmin() && 'recipientRole' in existing() && existing().recipientRole == 'SUPER_ADMIN')
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt'])
+        && incoming().read == true
+        && (!('readAt' in incoming()) || incoming().readAt == request.time);
+      allow delete: if false;
+    }
+
+    function isValidVerification(data) {
+      return data.keys().hasAll([
+          'refId', 'propertyTitle', 'agencyName', 'buyerDisplay',
+          'pricePkr', 'dealType', 'status', 'issuedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'refId', 'propertyTitle', 'city', 'agencyName', 'buyerDisplay',
+          'pricePkr', 'dealType', 'status', 'verifiedByName', 'issuedAt', 'updatedAt',
+          'issuerUid', 'agencyOwnerId'
+        ])
+        && isValidId(data.refId)
+        && data.propertyTitle is string && data.propertyTitle.size() >= 2 && data.propertyTitle.size() <= 180
+        && isOptString(data, 'city', 80)
+        && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 140
+        && data.buyerDisplay is string && data.buyerDisplay.size() >= 1 && data.buyerDisplay.size() <= 60
+        && data.pricePkr is number && data.pricePkr >= 0
+        && data.dealType in ['RESERVATION', 'PURCHASE', 'INQUIRY']
+        && data.status in ['REQUESTED', 'NEGOTIATING', 'CONFIRMED', 'SOLD', 'CANCELLED', 'OWNED', 'RESERVED']
+        && isOptString(data, 'verifiedByName', 120)
+        && isOptString(data, 'issuerUid', 128)
+        && isOptString(data, 'agencyOwnerId', 128)
+        && data.issuedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- 11. Public Non-PII QR Verification Certificates (zero email/phone/CNIC) ---
+    match /verifications/{refId} {
+      allow get: if isValidId(refId);
+      allow list, delete: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(refId)
+        && isValidVerification(incoming())
+        && incoming().refId == refId
+        && incoming().issuedAt == request.time
+        && incoming().updatedAt == request.time
+        && (isSuperAdmin() || ('issuerUid' in incoming() && incoming().issuerUid == request.auth.uid))
+        && (incoming().status != 'SOLD' || isSuperAdmin())
+        && (incoming().status != 'OWNED' || isSuperAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(refId)
+        && isValidVerification(incoming())
+        && incoming().refId == existing().refId
+        && incoming().issuedAt == existing().issuedAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().status != 'SOLD' &&
+            existing().status != 'OWNED' &&
+            incoming().status != 'SOLD' &&
+            incoming().status != 'OWNED' &&
+            (
+              ('issuerUid' in existing() && existing().issuerUid == request.auth.uid) ||
+              ('agencyOwnerId' in existing() && existing().agencyOwnerId == request.auth.uid)
+            )
+          )
+        );
+    }
+
+    // Connection health check doc (no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

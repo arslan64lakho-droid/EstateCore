@@ -1,0 +1,34 @@
+{
+  "buildCommand": "npm install --include=dev && npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server.js"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), payment=(), usb=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/robots.txt", "destination": "/api" },
+    { "source": "/sitemap.xml", "destination": "/api" },
+    { "source": "/llms.txt", "destination": "/api" },
+    { "source": "/.well-known/security.txt", "destination": "/api" },
+    { "source": "/((?!api/|assets/|src/assets/|linkedin-kit/|\\.well-known/|robots\\.txt|sitemap\\.xml|llms\\.txt|og-estateos\\.jpg|manifest\\.webmanifest|sw\\.js|workbox-.*|registerSW\\.js|icon\\.svg|apple-touch-icon\\.png|pwa-.*\\.png).*)", "destination": "/index.html" }
+  ]
+}

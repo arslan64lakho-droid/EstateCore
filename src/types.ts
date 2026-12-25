@@ -303,3 +303,143 @@ export function formatPkr(amount: number): string {
 export function formatPkrExact(amount: number): string {
   return `PKR ${Math.round(amount).toLocaleString('en-PK')}`;
 }
+
+export type SourcePlatform =
+  | 'WEB'
+  | 'TIKTOK'
+  | 'YOUTUBE'
+  | 'FACEBOOK'
+  | 'INSTAGRAM'
+  | 'GOOGLE'
+  | 'DIRECT'
+  | 'CAMPAIGN'
+  | 'REFERRAL';
+
+export type PaymentStatus =
+  | 'PENDING'
+  | 'DEPOSIT_PAID'
+  | 'PARTIAL'
+  | 'PAID'
+  | 'REFUNDED'
+  | 'CANCELLED';
+
+export type OwnershipStatus =
+  | 'INITIATED'
+  | 'UNDER_VERIFICATION'
+  | 'RESERVED'
+  | 'OWNED'
+  | 'TRANSFERRED'
+  | 'CANCELLED';
+
+export interface TransactionDocument {
+  id: string;
+  label: string;
+  fileName: string;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface TransactionStatusEvent {
+  timestamp: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  note: string;
+}
+
+export interface BuyerItem {
+  id: string;
+  userId: string | null;
+  primaryAgencyId: string | null;
+  primaryAgencyName: string;
+  fullName: string;
+  email: string;
+  phoneMasked: string;
+  cnicMasked: string;
+  province: string;
+  city: string;
+  kycStatus: 'PENDING' | 'VERIFIED' | 'FLAGGED' | 'REJECTED';
+  totalSpentPkr: number;
+  sourcePlatform: SourcePlatform;
+  verifiedById: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  dealsCount?: number;
+  latestPropertyTitle?: string | null;
+}
+
+export interface PropertyTransactionItem {
+  id: string;
+  buyerId: string;
+  buyerName: string;
+  buyerEmail: string;
+  propertyId: string;
+  propertyTitle: string;
+  agencyId: string;
+  agencyName: string;
+  agentUserId: string | null;
+  agentName: string;
+  dealType: 'PURCHASE' | 'RESERVATION';
+  pricePkr: number;
+  currency: string;
+  paymentStatus: PaymentStatus;
+  ownershipStatus: OwnershipStatus;
+  referenceNo: string;
+  documents: TransactionDocument[];
+  sourcePlatform: SourcePlatform;
+  campaignTag: string;
+  originRegion: string;
+  ipMasked: string;
+  countryCode: string;
+  mapsPlaceId: string;
+  lat: number;
+  lng: number;
+  formattedAddress: string;
+  statusHistory: TransactionStatusEvent[];
+  verifiedById: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BuyerDetailResponse {
+  buyer: BuyerItem;
+  transactions: PropertyTransactionItem[];
+}
+
+export interface ActiveSessionItem {
+  jti: string;
+  userId: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  agencyId: string | null;
+  userAgent: string;
+  ipMasked: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface AdminUserItem {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  agencyId: string | null;
+  agencyName: string;
+  cnicMasked: string;
+  phoneMasked: string;
+  mfaEnabled: boolean;
+  isActive: boolean;
+  activeSessionsCount: number;
+}
+
+export interface AuthConfig {
+  googleOAuthEnabled: boolean;
+  googleClientId: string | null;
+  demoMode: boolean;
+}

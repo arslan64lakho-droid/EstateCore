@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Box,
   Building2,
   Heart,
   MapPin,
@@ -11,8 +12,12 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { ESTATE_IMAGES } from '../lib/images';
+import type { Estate3DKind } from '../lib/estate3dModels';
 import { formatPkr, type AgencyDirectoryItem, type PropertyItem, type SessionUser } from '../types';
 import type { PublicRoute } from '../components/SiteHeader';
+import { Scroll3DShowcase } from '../components/Scroll3DShowcase';
+import { Property3DViewer } from '../components/Property3DViewer';
+import { ScrollReveal3D, TiltCard3D } from '../components/motion/Motion3D';
 
 interface HomePageProps {
   user: SessionUser | null;
@@ -44,6 +49,7 @@ export function HomePage({
   const [searchCity, setSearchCity] = useState('');
   const [searchMode, setSearchMode] = useState('');
   const [searchCategory, setSearchCategory] = useState('');
+  const [showcaseKind, setShowcaseKind] = useState<Estate3DKind>('HOUSE');
 
   useEffect(() => {
     apiRequest<{ items: PropertyItem[]; total: number }>('/api/public/listings?limit=6&sort=featured')
@@ -70,17 +76,22 @@ export function HomePage({
 
   return (
     <div className="space-y-20 pb-20">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-800 to-slate-950 text-white">
+      {/* Scroll-Driven 3D Hero Section */}
+      <section className="relative overflow-hidden bg-[#061329] text-white min-h-[600px] lg:min-h-[650px] flex items-center">
+        <Scroll3DShowcase />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#93c5fd_0%,transparent_45%),radial-gradient(circle_at_80%_80%,#38bdf8_0%,transparent_40%)]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061329]/90 via-[#081a38]/65 to-[#081a38]/25"
         />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 py-16 lg:grid-cols-12 lg:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#061329] to-transparent"
+        />
+        <div className="relative z-10 mx-auto grid max-w-7xl w-full grid-cols-1 items-center gap-10 px-5 py-16 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-7 space-y-6 eos-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-white/10 px-3.5 py-1 text-xs font-medium text-blue-100">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/35 bg-white/10 px-3.5 py-1 text-xs font-medium text-sky-100 backdrop-blur-md">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Pakistan&apos;s Multi-Tenant Real Estate Platform · DEMO_DATA
+              Pakistan&apos;s Multi-Tenant 3D Real Estate Platform
             </span>
             <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
               Find Verified Properties &amp; Trusted Agencies Across Pakistan
@@ -162,25 +173,99 @@ export function HomePage({
             </div>
           </div>
 
-          {/* Hero Visual Collage */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3 eos-scale-in">
-            <img
-              src={ESTATE_IMAGES.spanishVilla}
-              alt="Modern Spanish Villa in Lahore DHA"
-              className="col-span-2 h-56 w-full rounded-2xl object-cover shadow-lg ring-1 ring-white/20"
-            />
-            <img
-              src={ESTATE_IMAGES.modernLounge}
-              alt="Contemporary Living Lounge"
-              className="h-36 w-full rounded-2xl object-cover shadow-lg ring-1 ring-white/20"
-            />
-            <img
-              src={ESTATE_IMAGES.rooftopTerrace}
-              alt="City Rooftop Terrace"
-              className="h-36 w-full rounded-2xl object-cover shadow-lg ring-1 ring-white/20"
-            />
+          {/* Floating 3D Perspective Preview Card */}
+          <div className="lg:col-span-5 hidden lg:flex flex-col items-end justify-end">
+            <TiltCard3D maxTiltDeg={6} className="w-full max-w-sm rounded-2xl">
+              <div className="rounded-2xl border border-white/20 bg-slate-950/45 p-4 backdrop-blur-xl shadow-2xl space-y-3">
+                <div className="relative overflow-hidden rounded-xl">
+                  <img
+                    src={ESTATE_IMAGES.spanishVilla}
+                    alt="Modern Spanish Villa in Lahore DHA"
+                    className="h-44 w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                  <span className="absolute left-3 bottom-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
+                    <Box className="w-3.5 h-3.5 text-sky-300" />
+                    Live Scroll 3D Skyline
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-white">DHA Phase 5 · Luxury Villa</p>
+                    <p className="text-[11px] text-sky-200/90">Scroll down to fly around the city</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.getElementById('interactive-3d-studio');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-500 transition-colors cursor-pointer"
+                  >
+                    Open 3D
+                  </button>
+                </div>
+              </div>
+            </TiltCard3D>
           </div>
         </div>
+      </section>
+
+      {/* Interactive 3D Architecture Studio */}
+      <section id="interactive-3d-studio" className="mx-auto max-w-7xl px-5 space-y-6">
+        <ScrollReveal3D variant="tilt">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                Interactive 3D Studio
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                Inspect Properties in Live 3D View
+              </h2>
+            </div>
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-blue-100 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              {(
+                [
+                  { id: 'HOUSE', label: 'Modern Villa' },
+                  { id: 'APARTMENT', label: 'Sky Tower' },
+                  { id: 'COMMERCIAL', label: 'Commercial HQ' },
+                  { id: 'PLOT', label: 'Corner Plot' },
+                ] as Array<{ id: Estate3DKind; label: string }>
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setShowcaseKind(item.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    showcaseKind === item.id
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </ScrollReveal3D>
+
+        <ScrollReveal3D variant="zoom" delayMs={80}>
+          <Property3DViewer
+            kind={showcaseKind}
+            title={
+              showcaseKind === 'HOUSE'
+                ? 'Modern Cantilevered Luxury Villa'
+                : showcaseKind === 'APARTMENT'
+                  ? 'Terraced Sky Residences Tower'
+                  : showcaseKind === 'COMMERCIAL'
+                    ? 'Flagship Glass Commercial HQ'
+                    : 'Master-Planned Residential Corner Plot'
+            }
+            subtitle="Orbit 360° · Switch Day / Golden / Night · Explode Floors"
+            heightClass="h-[420px] sm:h-[480px]"
+            initialPreset="golden"
+          />
+        </ScrollReveal3D>
       </section>
 
       {/* Featured Properties */}
@@ -205,70 +290,79 @@ export function HomePage({
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((prop) => {
+          {featured.map((prop, idx) => {
             const isSaved = savedIds.has(prop.id);
             return (
-              <article
-                key={prop.id}
-                className="group overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs eos-card-hover dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="relative h-52 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                    className="block h-full w-full text-left"
-                  >
-                    <img
-                      src={prop.imageUrl}
-                      alt={prop.title}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </button>
-                  <span className="absolute left-3 top-3 rounded-lg bg-blue-700/95 px-2.5 py-1 text-[11px] font-semibold text-white">
-                    {prop.listingMode === 'SALE' ? 'For Sale' : prop.listingMode === 'RENT' ? 'For Rent' : 'Rent / Sale'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(prop.id)}
-                    aria-label={isSaved ? 'Remove from saved' : 'Save property'}
-                    className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors ${
-                      isSaved ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'
-                    }`}
-                  >
-                    <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-                  </button>
-                </div>
-                <div className="p-4 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-display text-lg font-bold text-blue-700 dark:text-blue-400">
-                        {prop.listingMode === 'RENT' ? `${formatPkr(prop.monthlyRentPkr)}/mo` : formatPkr(prop.pricePkr)}
-                      </p>
+              <ScrollReveal3D key={prop.id} variant="tilt" delayMs={idx * 65}>
+                <TiltCard3D maxTiltDeg={4.5} className="h-full rounded-2xl">
+                  <article className="group h-full overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs transition-shadow duration-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                    <div className="relative h-52 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                        className="mt-0.5 text-left font-display text-base font-bold text-slate-900 hover:text-blue-700 transition-colors line-clamp-1 dark:text-white dark:hover:text-blue-400"
+                        className="block h-full w-full text-left"
                       >
-                        {prop.title}
+                        <img
+                          src={prop.imageUrl}
+                          alt={prop.title}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </button>
+                      <span className="absolute left-3 top-3 rounded-lg bg-blue-700/95 px-2.5 py-1 text-[11px] font-semibold text-white">
+                        {prop.listingMode === 'SALE' ? 'For Sale' : prop.listingMode === 'RENT' ? 'For Rent' : 'Rent / Sale'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'property', id: prop.id, view: '3d' })}
+                        className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-lg bg-slate-950/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-blue-600 transition-colors cursor-pointer"
+                      >
+                        <Box className="w-3 h-3 text-sky-300" />
+                        3D View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSave(prop.id)}
+                        aria-label={isSaved ? 'Remove from saved' : 'Save property'}
+                        className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors cursor-pointer ${
+                          isSaved ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'
+                        }`}
+                      >
+                        <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
                       </button>
                     </div>
-                  </div>
-                  <p className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
-                    <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                    <span className="truncate">{prop.colony}, {prop.city}</span>
-                  </p>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                    <span>{prop.areaLabel}{prop.bedrooms > 0 ? ` · ${prop.bedrooms} Bed` : ''}</span>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                      className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
-                    >
-                      Details &rarr;
-                    </button>
-                  </div>
-                </div>
-              </article>
+                    <div className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-display text-lg font-bold text-blue-700 dark:text-blue-400">
+                            {prop.listingMode === 'RENT' ? `${formatPkr(prop.monthlyRentPkr)}/mo` : formatPkr(prop.pricePkr)}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate({ page: 'property', id: prop.id })}
+                            className="mt-0.5 text-left font-display text-base font-bold text-slate-900 hover:text-blue-700 transition-colors line-clamp-1 dark:text-white dark:hover:text-blue-400 cursor-pointer"
+                          >
+                            {prop.title}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+                        <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        <span className="truncate">{prop.colony}, {prop.city}</span>
+                      </p>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                        <span>{prop.areaLabel}{prop.bedrooms > 0 ? ` · ${prop.bedrooms} Bed` : ''}</span>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'property', id: prop.id })}
+                          className="font-semibold text-blue-700 hover:underline dark:text-blue-400 cursor-pointer"
+                        >
+                          Details &rarr;
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </TiltCard3D>
+              </ScrollReveal3D>
             );
           })}
         </div>
@@ -285,29 +379,32 @@ export function HomePage({
           </h2>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CITY_CARDS.map((city) => (
-            <button
-              key={city.name}
-              type="button"
-              onClick={() => onNavigate({ page: 'properties', city: city.name })}
-              className="group relative h-44 overflow-hidden rounded-2xl text-left shadow-sm eos-card-hover"
-            >
-              <img
-                src={city.image}
-                alt={city.name}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-xl font-bold">{city.name}</h3>
-                  <span className="rounded-md bg-blue-600/90 px-2 py-0.5 text-[11px] font-semibold">
-                    {city.count}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-blue-100/90">{city.subtitle}</p>
-              </div>
-            </button>
+          {CITY_CARDS.map((city, idx) => (
+            <ScrollReveal3D key={city.name} variant="rise" delayMs={idx * 55}>
+              <TiltCard3D maxTiltDeg={5} className="h-44 rounded-2xl">
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'properties', city: city.name })}
+                  className="group relative h-44 w-full overflow-hidden rounded-2xl text-left shadow-sm cursor-pointer"
+                >
+                  <img
+                    src={city.image}
+                    alt={city.name}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 text-white">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-xl font-bold">{city.name}</h3>
+                      <span className="rounded-md bg-blue-600/90 px-2 py-0.5 text-[11px] font-semibold">
+                        {city.count}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-blue-100/90">{city.subtitle}</p>
+                  </div>
+                </button>
+              </TiltCard3D>
+            </ScrollReveal3D>
           ))}
         </div>
       </section>
@@ -333,41 +430,42 @@ export function HomePage({
           </button>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {agencies.map((ag) => (
-            <div
-              key={ag.id}
-              className="rounded-2xl border border-blue-100 bg-white p-5 space-y-3 shadow-xs eos-card-hover dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                  <Building2 className="w-5 h-5" />
+          {agencies.map((ag, idx) => (
+            <ScrollReveal3D key={ag.id} variant="tilt" delayMs={idx * 60}>
+              <TiltCard3D maxTiltDeg={4} className="h-full rounded-2xl">
+                <div className="h-full rounded-2xl border border-blue-100 bg-white p-5 space-y-3 shadow-xs transition-shadow hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'agency', id: ag.id })}
+                        className="block truncate text-left font-display text-sm font-bold text-slate-900 hover:text-blue-700 dark:text-white cursor-pointer"
+                      >
+                        {ag.brandName}
+                      </button>
+                      <p className="text-xs text-slate-500 truncate">{ag.colony}, {ag.city}</p>
+                    </div>
+                  </div>
+                  <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
+                    <Phone className="w-3.5 h-3.5" />
+                    {ag.phoneMasked}
+                  </p>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs dark:border-slate-800">
+                    <span className="text-slate-500">{ag.planTier}</span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate({ page: 'agency', id: ag.id })}
+                      className="font-semibold text-blue-700 hover:underline dark:text-blue-400 cursor-pointer"
+                    >
+                      Contact &rarr;
+                    </button>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'agency', id: ag.id })}
-                    className="block truncate text-left font-display text-sm font-bold text-slate-900 hover:text-blue-700 dark:text-white"
-                  >
-                    {ag.brandName}
-                  </button>
-                  <p className="text-xs text-slate-500 truncate">{ag.colony}, {ag.city}</p>
-                </div>
-              </div>
-              <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
-                <Phone className="w-3.5 h-3.5" />
-                {ag.phoneMasked}
-              </p>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs dark:border-slate-800">
-                <span className="text-slate-500">{ag.planTier}</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'agency', id: ag.id })}
-                  className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
-                >
-                  Contact &rarr;
-                </button>
-              </div>
-            </div>
+              </TiltCard3D>
+            </ScrollReveal3D>
           ))}
         </div>
       </section>
@@ -404,6 +502,40 @@ export function HomePage({
           </div>
         </section>
       )}
+
+      {/* Meet the Founder Spotlight */}
+      <section className="mx-auto max-w-7xl px-5 pb-4">
+        <ScrollReveal3D variant="zoom">
+          <TiltCard3D maxTiltDeg={2.5} className="rounded-3xl">
+            <div className="flex flex-col items-center gap-6 rounded-3xl bg-gradient-to-r from-[#0f2b5b] via-[#133b7a] to-blue-700 p-7 text-white shadow-xl md:flex-row md:p-9">
+              <img
+                src="/assets/aistudio/WhatsApp_Image_2026-12-20_at_12.27.39_AM_0c517b2a.jpeg"
+                alt="Muhammad Rizwan — Founder of EstateOS"
+                className="h-28 w-24 shrink-0 rounded-2xl border-2 border-white/40 object-cover object-top shadow-xl"
+              />
+              <div className="flex-1 text-center md:text-left">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-200">
+                  Founder, Chief Architect &amp; Sole Developer
+                </p>
+                <h2 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
+                  Muhammad Rizwan
+                </h2>
+                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-blue-100 sm:text-sm">
+                  Every line of code, every security layer, and every workflow behind EstateOS was designed, engineered, and built end to end in Nawabshah, Sindh, Pakistan (QUEST).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'founder' })}
+                className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-blue-950 shadow-md transition hover:bg-sky-50 cursor-pointer"
+              >
+                <span>Founder / About</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </TiltCard3D>
+        </ScrollReveal3D>
+      </section>
     </div>
   );
 }

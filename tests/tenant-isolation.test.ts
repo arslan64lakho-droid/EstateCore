@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {
+  listActiveSessions,
+  maskIp,
+  revokeAllUserSessions,
   revokeToken,
   signSessionToken,
   verifyPassword,
@@ -7,6 +10,7 @@ import {
   hashPassword,
 } from '../server/auth';
 import {
+  db,
   findNearestTechnician,
   generateSyntheticAgencyAt,
   haversineDistanceKm,
@@ -27,6 +31,12 @@ function runTests() {
   check('CNIC/NTN masking removes sensitive middle digits', () => {
     assert.equal(maskCnic('42101-1234567-1'), '*****-*******-1');
     assert.equal(maskNtn('1234567-8'), 'NTN-****-78');
+  });
+
+  check('IP masking redacts host octet for attribution privacy', () => {
+    assert.equal(maskIp('111.119.187.42'), '111.119.187.x');
+    assert.equal(maskIp('::ffff:39.42.101.9'), '39.42.101.x');
+    assert.equal(maskIp('::1'), '127.0.0.x');
   });
 
   check('Pakistan phone validator normalizes & masks valid mobiles', () => {
@@ -79,6 +89,53 @@ function runTests() {
     // Revoked token must fail
     revokeToken(verified!.jti);
     assert.equal(verifySessionToken(token), null);
+  });
+
+  check('Super Admin session governance revokes all active sessions for a user', () => {
+    const t1 = signSessionToken(
+      {
+        sub: 'usr-revoke-test',
+        email: 'buyer@estateos.pk',
+        fullName: 'Test Buyer',
+        role: UserRole.CUSTOMER,
+        agencyId: null,
+      },
+      3600,
+      { ip: '10.0.0.5', userAgent: 'UnitTestBrowser' }
+    );
+    const t2 = signSessionToken(
+      {
+        sub: 'usr-revoke-test',
+        email: 'buyer@estateos.pk',
+        fullName: 'Test Buyer',
+        role: UserRole.CUSTOMER,
+        agencyId: null,
+      },
+      3600,
+      { ip: '10.0.0.8', userAgent: 'MobileBrowser' }
+    );
+    assert.ok(verifySessionToken(t1));
+    assert.ok(verifySessionToken(t2));
+    assert.ok(listActiveSessions().some((s) => s.userId === 'usr-revoke-test' && s.ipMasked === '10.0.0.x'));
+
+    const revokedCount = revokeAllUserSessions('usr-revoke-test');
+    assert.equal(revokedCount, 2);
+    assert.equal(verifySessionToken(t1), null);
+    assert.equal(verifySessionToken(t2), null);
+  });
+
+  check('Seeded Buyers & Immutable Purchase Ledger include attribution and audit history', () => {
+    assert.ok(db.buyers.length >= 4);
+    assert.ok(db.propertyTransactions.length >= 4);
+    for (const tx of db.propertyTransactions) {
+      assert.ok(tx.sourcePlatform.length > 0);
+      assert.ok(tx.originRegion.length > 0);
+      assert.ok(tx.statusHistory.length >= 1);
+      assert.ok(Number.isFinite(tx.lat) && Number.isFinite(tx.lng));
+      assert.ok(tx.ipMasked.endsWith('.x') || tx.ipMasked === 'masked');
+    }
+    const hamzaBuyer = db.buyers.find((b) => b.userId === 'usr-customer-demo');
+    assert.ok(hamzaBuyer);
   });
 
   check('Bcrypt password hash verification', () => {

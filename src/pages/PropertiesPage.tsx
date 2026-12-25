@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Box,
   ChevronLeft,
   ChevronRight,
   Grid2x2,
@@ -12,6 +13,7 @@ import {
 import { apiRequest } from '../lib/api';
 import { formatPkr, type PropertyItem } from '../types';
 import type { PublicRoute } from '../components/SiteHeader';
+import { ScrollReveal3D, TiltCard3D } from '../components/motion/Motion3D';
 
 interface PropertiesPageProps {
   initialCity?: string;
@@ -297,93 +299,104 @@ export function PropertiesPage({
               : 'space-y-4'
           }
         >
-          {items.map((prop) => {
+          {items.map((prop, idx) => {
             const isSaved = savedIds.has(prop.id);
             return (
-              <article
-                key={prop.id}
-                className={`group overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs eos-card-hover dark:border-slate-800 dark:bg-slate-900 ${
-                  viewMode === 'list' ? 'flex flex-col sm:flex-row' : ''
-                }`}
-              >
-                <div
-                  className={`relative overflow-hidden shrink-0 ${
-                    viewMode === 'list' ? 'h-48 sm:h-auto sm:w-64' : 'h-48'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                    className="block h-full w-full"
-                  >
-                    <img
-                      src={prop.imageUrl}
-                      alt={prop.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </button>
-                  <span className="absolute left-3 top-3 rounded-lg bg-blue-700/95 px-2 py-0.5 text-[10px] font-semibold text-white">
-                    {prop.listingMode === 'SALE' ? 'Sale' : prop.listingMode === 'RENT' ? 'Rent' : 'Rent / Sale'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(prop.id)}
-                    aria-label={isSaved ? 'Remove from saved' : 'Save property'}
-                    className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors ${
-                      isSaved ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'
+              <ScrollReveal3D key={prop.id} variant="tilt" delayMs={Math.min(idx * 35, 240)}>
+                <TiltCard3D maxTiltDeg={viewMode === 'grid' ? 4.2 : 2} className="h-full rounded-2xl">
+                  <article
+                    className={`group h-full overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs transition-shadow hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 ${
+                      viewMode === 'list' ? 'flex flex-col sm:flex-row' : ''
                     }`}
                   >
-                    <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-                  </button>
-                </div>
-                <div className="flex-1 p-4 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
-                        {prop.category}
+                    <div
+                      className={`relative overflow-hidden shrink-0 ${
+                        viewMode === 'list' ? 'h-48 sm:h-auto sm:w-64' : 'h-48'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'property', id: prop.id })}
+                        className="block h-full w-full"
+                      >
+                        <img
+                          src={prop.imageUrl}
+                          alt={prop.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </button>
+                      <span className="absolute left-3 top-3 rounded-lg bg-blue-700/95 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {prop.listingMode === 'SALE' ? 'Sale' : prop.listingMode === 'RENT' ? 'Rent' : 'Rent / Sale'}
                       </span>
-                      <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400">
-                        DEMO_DATA
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'property', id: prop.id, view: '3d' })}
+                        className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-md hover:bg-blue-600 transition-colors cursor-pointer"
+                      >
+                        <Box className="w-3 h-3 text-sky-300" />
+                        3D View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSave(prop.id)}
+                        aria-label={isSaved ? 'Remove from saved' : 'Save property'}
+                        className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors cursor-pointer ${
+                          isSaved ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'
+                        }`}
+                      >
+                        <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+                      </button>
                     </div>
-                    <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                      {prop.listingMode === 'RENT' ? `${formatPkr(prop.monthlyRentPkr)}/mo` : formatPkr(prop.pricePkr)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                      className="text-left font-display text-sm font-bold text-slate-800 hover:text-blue-700 line-clamp-1 dark:text-slate-100"
-                    >
-                      {prop.title}
-                    </button>
-                    <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                      <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span className="truncate">{prop.colony}, {prop.city}</span>
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {prop.areaLabel}
-                      {prop.bedrooms > 0 ? ` · ${prop.bedrooms} Bed · ${prop.bathrooms} Bath` : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'agency', id: prop.agencyId })}
-                      className="truncate max-w-[65%] text-slate-600 hover:text-blue-700 dark:text-slate-400"
-                    >
-                      {prop.agencyName}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'property', id: prop.id })}
-                      className="font-semibold text-blue-700 hover:underline shrink-0 dark:text-blue-400"
-                    >
-                      View &rarr;
-                    </button>
-                  </div>
-                </div>
-              </article>
+                    <div className="flex-1 p-4 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                            {prop.category}
+                          </span>
+                          <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400">
+                            DEMO_DATA
+                          </span>
+                        </div>
+                        <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                          {prop.listingMode === 'RENT' ? `${formatPkr(prop.monthlyRentPkr)}/mo` : formatPkr(prop.pricePkr)}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'property', id: prop.id })}
+                          className="text-left font-display text-sm font-bold text-slate-800 hover:text-blue-700 line-clamp-1 dark:text-slate-100 cursor-pointer"
+                        >
+                          {prop.title}
+                        </button>
+                        <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span className="truncate">{prop.colony}, {prop.city}</span>
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {prop.areaLabel}
+                          {prop.bedrooms > 0 ? ` · ${prop.bedrooms} Bed · ${prop.bathrooms} Bath` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'agency', id: prop.agencyId })}
+                          className="truncate max-w-[65%] text-slate-600 hover:text-blue-700 dark:text-slate-400 cursor-pointer"
+                        >
+                          {prop.agencyName}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate({ page: 'property', id: prop.id })}
+                          className="font-semibold text-blue-700 hover:underline shrink-0 dark:text-blue-400 cursor-pointer"
+                        >
+                          View &rarr;
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </TiltCard3D>
+              </ScrollReveal3D>
             );
           })}
         </div>

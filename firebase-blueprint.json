@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered EstateOS user profile persisted for buyers, agency owners, and super admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "countryIso": { "type": "string", "maxLength": 4 },
+        "city": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["CUSTOMER", "AGENCY_OWNER", "SUPER_ADMIN"] },
+        "agencyId": { "type": "string", "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 160 },
+        "authProvider": { "type": "string", "enum": ["google", "password"] },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "authProvider", "createdAt", "updatedAt"]
+    },
+    "Agency": {
+      "title": "Agency",
+      "description": "Approved real estate agency with owner portal access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "legalName": { "type": "string", "maxLength": 180 },
+        "licenseNo": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "ownerUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "ownerEmail": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["ACTIVE", "PENDING", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "brandName", "licenseNo", "ownerUserId", "ownerEmail", "city", "status", "createdAt", "updatedAt"]
+    },
+    "AgencyApplication": {
+      "title": "AgencyApplication",
+      "description": "Onboarding request from an agency contacting Super Admin for portal approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "applicantName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "applicantEmail": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "licenseNo": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 32 },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "countryIso": { "type": "string", "maxLength": 4 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "agencyId": { "type": "string", "maxLength": 128 },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUserId", "applicantName", "applicantEmail", "brandName", "licenseNo", "phone", "city", "status", "createdAt", "updatedAt"]
+    },
+    "AgencyMessage": {
+      "title": "AgencyMessage",
+      "description": "Direct messages between an agency applicant/owner and Super Admin.",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "applicantUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["CUSTOMER", "AGENCY_OWNER", "SUPER_ADMIN"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["applicationId", "applicantUserId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "PropertyBooking": {
+      "title": "PropertyBooking",
+      "description": "Client booking/reservation/purchase order visible to Buyer, linked Agency Owner, and Super Admin.",
+      "type": "object",
+      "properties": {
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "propertyTitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "pricePkr": { "type": "number" },
+        "dealType": { "type": "string", "enum": ["RESERVATION", "PURCHASE", "INQUIRY"] },
+        "agencyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 140 },
+        "agencyOwnerId": { "type": "string", "maxLength": 128 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "buyerEmail": { "type": "string", "maxLength": 180 },
+        "buyerPhone": { "type": "string", "maxLength": 32 },
+        "buyerCountryCode": { "type": "string", "maxLength": 10 },
+        "city": { "type": "string", "maxLength": 80 },
+        "sourcePlatform": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["REQUESTED", "NEGOTIATING", "CONFIRMED", "SOLD", "CANCELLED"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "soldByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["propertyId", "propertyTitle", "pricePkr", "dealType", "agencyId", "agencyName", "buyerId", "buyerName", "buyerEmail", "status", "createdAt", "updatedAt"]
+    },
+    "BookingMessage": {
+      "title": "BookingMessage",
+      "description": "Direct communication messages between Buyer, Agency Owner, and Super Admin for a booking.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "agencyOwnerId": { "type": "string", "maxLength": 128 },
+        "agencyId": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["CUSTOMER", "AGENCY_OWNER", "SUPER_ADMIN"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "buyerId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "ManagedProperty": {
+      "title": "ManagedProperty",
+      "description": "Agency or Super Admin managed property listing with live SOLD status tracking.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "areaLabel": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "maxLength": 40 },
+        "pricePkr": { "type": "number" },
+        "agencyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 140 },
+        "ownerUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["LISTED", "RESERVED", "SOLD", "ARCHIVED"] },
+        "soldToBuyerName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "city", "pricePkr", "agencyId", "ownerUserId", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles; PII isolated to owner and verified Super Admin."
+    },
+    "/agencies/{agencyId}": {
+      "schema": { "$ref": "#/entities/Agency" },
+      "description": "Approved agencies manageable by owner and Super Admin."
+    },
+    "/agency_applications/{appId}": {
+      "schema": { "$ref": "#/entities/AgencyApplication" },
+      "description": "Agency onboarding applications submitted for Super Admin approval."
+    },
+    "/agency_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AgencyMessage" },
+      "description": "Messages between agency applicant/owner and Super Admin."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/PropertyBooking" },
+      "description": "Customer property bookings/orders accessible to buyer, agency owner, and Super Admin."
+    },
+    "/booking_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/BookingMessage" },
+      "description": "Conversation messages for each booking thread."
+    },
+    "/managed_properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/ManagedProperty" },
+      "description": "Agency-managed properties with SOLD state tracking."
+    }
+  }
+}
